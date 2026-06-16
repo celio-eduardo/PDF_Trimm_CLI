@@ -1,0 +1,19 @@
+# Cache do Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Cache de Testes
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs gerados
+*.log
+error.log
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+ENV/

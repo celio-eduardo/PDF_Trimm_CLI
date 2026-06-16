@@ -1,0 +1,13 @@
+# Exemplo de configuracao para multiplos arquivos
+# Chaves entre colchetes [nome_do_arquivo.pdf] representam os arquivos originais
+# Cada linha seguinte define o intervalo de paginas (1-based) e o nome do arquivo de saida
+# Comentarios iniciados por '#' sao ignorados
+
+[Caminho_Ou_Nome_Do_Arquivo_1.pdf]
+01-05 = Introducao e Conceitos
+05-12 = Subcapitulo de Arquitetura
+12-20 = Conclusao
+
+[Caminho_Ou_Nome_Do_Arquivo_2.pdf]
+01-10 = Capitulo Unico
+10-15 = Anexos
