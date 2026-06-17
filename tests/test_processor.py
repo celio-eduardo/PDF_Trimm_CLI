@@ -84,3 +84,22 @@ def test_split_missing_pdf():
     with pytest.raises(PDFProcessorError) as excinfo:
         split_pdf(pdf_path, intervals, logger)
     assert "Arquivo PDF nao encontrado" in str(excinfo.value)
+
+def test_split_single_page_pdf_with_higher_interval(tmp_path):
+    pdf_path = tmp_path / "documento_1pag.pdf"
+    create_dummy_pdf(pdf_path, num_pages=1)
+    
+    intervals = [
+        {"start": 424, "end": 424, "name": "Capitulo Curto"}
+    ]
+    
+    split_pdf(pdf_path, intervals, logger)
+    
+    output_dir = tmp_path / "documento_1pag"
+    assert output_dir.exists()
+    
+    file1 = output_dir / "424-424 - Capitulo Curto.pdf"
+    assert file1.exists()
+    
+    reader = pypdf.PdfReader(file1)
+    assert len(reader.pages) == 1

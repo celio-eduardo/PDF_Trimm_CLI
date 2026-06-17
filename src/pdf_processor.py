@@ -47,41 +47,55 @@ def split_pdf(pdf_path: Path, intervals: List[Dict[str, any]], logger) -> None:
         end_page = item["end"]
         section_name = item["name"]
         
-        # Valida se o intervalo comeca alem do total de paginas
-        if start_page > total_pages:
-            logger.warning(
-                f"Intervalo {start_page}-{end_page} ignorado para '{pdf_path.name}': "
-                f"pagina inicial e maior que o total de paginas ({total_pages})."
+        # Se o PDF original possui apenas 1 pagina, qualquer intervalo solicitado
+        # (ex: 424-424 ou 1-1) extrai essa unica pagina (indice 0).
+        if total_pages == 1:
+            logger.info(
+                f"PDF com apenas 1 pagina. Mapeando intervalo {start_page}-{end_page} "
+                f"para a unica pagina existente."
             )
-            continue
-            
-        # Ajusta a pagina final se ela for maior que o total de paginas
-        actual_end = min(end_page, total_pages)
-        if actual_end < end_page:
-            logger.warning(
-                f"Ajustando pagina final de {end_page} para {actual_end} "
-                f"para o intervalo '{section_name}' em '{pdf_path.name}'."
-            )
+            display_start = start_page
+            display_end = end_page
+            extract_start = 0
+            extract_end = 0
+        else:
+            # Valida se o intervalo comeca alem do total de paginas
+            if start_page > total_pages:
+                logger.warning(
+                    f"Intervalo {start_page}-{end_page} ignorado para '{pdf_path.name}': "
+                    f"pagina inicial e maior que o total de paginas ({total_pages})."
+                )
+                continue
+                
+            display_start = start_page
+            display_end = min(end_page, total_pages)
+            if display_end < end_page:
+                logger.warning(
+                    f"Ajustando pagina final de {end_page} para {display_end} "
+                    f"para o intervalo '{section_name}' em '{pdf_path.name}'."
+                )
+            extract_start = start_page - 1
+            extract_end = display_end - 1
             
         # Filtra caracteres invalidos para nomes de arquivos
         safe_name = "".join(c for c in section_name if c.isalnum() or c in " _-").strip()
         if not safe_name:
-            safe_name = f"intervalo_{start_page}_{actual_end}"
+            safe_name = f"intervalo_{display_start}_{display_end}"
             
         # Formata o nome do arquivo resultante
         # Ex: "01-05 - Safe Name.pdf"
-        pad_len = len(str(total_pages))
-        start_pad = str(start_page).zfill(pad_len)
-        end_pad = str(actual_end).zfill(pad_len)
+        pad_len = max(len(str(total_pages)), len(str(display_start)), len(str(display_end)))
+        start_pad = str(display_start).zfill(pad_len)
+        end_pad = str(display_end).zfill(pad_len)
         output_filename = f"{start_pad}-{end_pad} - {safe_name}.pdf"
         output_file_path = output_dir / output_filename
         
-        logger.info(f"Salvando intervalo {start_page}-{actual_end}: {output_filename}")
+        logger.info(f"Salvando intervalo {display_start}-{display_end}: {output_filename}")
         
         try:
             writer = pypdf.PdfWriter()
             # Adiciona as paginas (conversao de 1-based para 0-based index)
-            for page_num in range(start_page - 1, actual_end):
+            for page_num in range(extract_start, extract_end + 1):
                 writer.add_page(reader.pages[page_num])
                 
             # Salva o arquivo fatiado
@@ -95,6 +109,6 @@ def split_pdf(pdf_path: Path, intervals: List[Dict[str, any]], logger) -> None:
             )
         except Exception as e:
             logger.error(
-                f"Erro ao salvar o intervalo {start_page}-{actual_end} "
+                f"Erro ao salvar o intervalo {display_start}-{display_end} "
                 f"para '{section_name}' em '{pdf_path.name}': {str(e)}"
             )
